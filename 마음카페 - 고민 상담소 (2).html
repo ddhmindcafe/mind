@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>마음카페 - 고민 상담소</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8fafc;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="goHome()">
+                <div class="w-10 h-10 bg-teal-500 rounded-full flex items-center justify-center text-white text-xl font-bold shadow">
+                    <i class="fa-solid me-0.5">☕</i>
+                </div>
+                <span class="text-xl font-bold text-slate-800 tracking-tight">마음카페</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span id="userInfoTag" class="hidden text-sm bg-teal-50 text-teal-700 px-3 py-1 rounded-full font-medium border border-teal-200"></span>
+                <button id="adminBtn" onclick="openAdminModal()" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-lg transition font-medium flex items-center shadow-sm">
+                    <i class="fa-solid fa-lock text-xs mr-1.5"></i> 관리자
+                </button>
+                <button id="logoutBtn" onclick="handleLogout()" class="hidden text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                    로그아웃
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Error/Notice Alert Banner -->
+    <div id="statusAlert" class="max-w-4xl mx-auto px-4 mt-4 hidden">
+        <div id="statusAlertBg" class="p-4 rounded-xl text-xs sm:text-sm flex items-start justify-between border shadow-sm">
+            <div class="flex items-start space-x-2">
+                <i id="statusAlertIcon" class="fa-solid fa-circle-info text-base mt-0.5"></i>
+                <span id="statusAlertMessage" class="leading-relaxed"></span>
+            </div>
+            <button onclick="hideAlert()" class="text-slate-400 hover:text-slate-600 ml-2">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto px-4 py-8 flex-1 w-full">
+
+        <!-- STEP 1: LOGIN / USER INFO FORM -->
+        <section id="step1" class="max-w-md mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold text-slate-900 mb-1">상담 시작하기</h1>
+                <p class="text-sm text-slate-500">닉네임과 비밀번호를 입력하여 입장하세요.<br>이전 방문 시 사용한 정보 입력 시 과거 작성 내역 확인이 가능합니다.</p>
+            </div>
+
+            <form id="userForm" onsubmit="handleUserSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">닉네임</label>
+                    <input type="text" id="inputNickname" required placeholder="예: 마음이" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
+                    <input type="password" id="inputPassword" required placeholder="비밀번호 입력" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">이메일 주소</label>
+                    <input type="email" id="inputEmail" required placeholder="답변 알림을 받을 이메일 (예: user@example.com)" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition">
+                    <p class="text-[11px] text-slate-400 mt-1">* 답변 완료 시 해당 이메일로 알림이 발송됩니다.</p>
+                </div>
+                <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-3 rounded-lg shadow transition duration-200 text-sm mt-2 flex justify-center items-center">
+                    다음 단계로 <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
+                </button>
+            </form>
+        </section>
+
+        <!-- STEP 2: STORY SUBMISSION & MY STORIES VIEW -->
+        <section id="step2" class="hidden space-y-8">
+            <!-- New Worry Input Box -->
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-slate-900 flex items-center">
+                        <i class="fa-solid fa-pen-to-square text-teal-600 mr-2"></i> 마음 이야기 적기
+                    </h2>
+                    <span class="text-xs text-slate-400">익명성 보장</span>
+                </div>
+                <form onsubmit="handleWorrySubmit(event)" class="space-y-4">
+                    <div>
+                        <textarea id="worryContent" required rows="6" placeholder="당신의 마음속 고민을 자유롭게 솔직히 적어주세요. 따뜻한 답글로 찾아갈게요." class="w-full p-4 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-sm transition resize-y custom-scrollbar"></textarea>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span id="submitStatusText" class="text-xs text-teal-600 font-medium"></span>
+                        <button type="submit" id="submitWorryBtn" class="bg-teal-600 hover:bg-teal-700 active:scale-95 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition duration-150 text-sm flex items-center">
+                            <i class="fa-solid fa-paper-plane mr-2 text-xs"></i> 고민 제출하기
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- User's Past Submitted Worries -->
+            <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-500 mr-2"></i> 내가 작성한 고민과 답변
+                </h3>
+                <div id="userWorryList" class="space-y-6">
+                    <p class="text-center text-slate-400 py-6 text-sm">등록된 고민이 없습니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN PAGE SECTION -->
+        <section id="adminPage" class="hidden space-y-6">
+            <div class="bg-slate-900 text-white p-6 rounded-2xl shadow border border-slate-800 flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold flex items-center">
+                        <i class="fa-solid fa-user-shield text-teal-400 mr-2"></i> 관리자 전용 센터
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">이메일 정보는 보호되며, 닉네임과 고민 내용만 표시됩니다.</p>
+                </div>
+                <button onclick="exitAdminView()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 transition">
+                    관리자 종료
+                </button>
+            </div>
+
+            <!-- Admin List of Worries -->
+            <div id="adminWorryList" class="space-y-6">
+                <!-- Dynamic Content -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 mt-12">
+        &copy; 마음카페 All rights reserved.
+    </footer>
+
+    <!-- Admin Authentication Modal -->
+    <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-sm p-6 rounded-2xl shadow-xl border border-slate-100">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-2 text-slate-700 text-lg">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">관리자 인증</h3>
+                <p class="text-xs text-slate-500 mt-0.5">관리자 전용 암호를 입력하세요.</p>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <input type="password" id="adminPasswordInput" required autocomplete="off" placeholder="관리자 암호" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-800 text-sm">
+                </div>
+                <div id="adminAuthError" class="hidden text-xs text-red-500 font-medium text-center">
+                    암호가 올바르지 않습니다.
+                </div>
+                <div class="flex space-x-2">
+                    <button type="button" onclick="closeAdminModal()" class="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2 rounded-lg text-sm transition">취소</button>
+                    <button type="submit" class="w-1/2 bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 rounded-lg text-sm transition">접속</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase App & Firestore Modular Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            getFirestore, collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, arrayUnion 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBueJIS9i_ALQchxWXvRUJ1Q_q5dMoz82E",
+            authDomain: "mindcafe-14355.firebaseapp.com",
+            projectId: "mindcafe-14355",
+            storageBucket: "mindcafe-14355.firebasestorage.app",
+            messagingSenderId: "508866492269",
+            appId: "1:508866492269:web:72143af72d11f6b9fe0c64",
+            measurementId: "G-ND53SL2HE4"
+        };
+
+        // EmailJS Credentials
+        const EMAILJS_SERVICE_ID = "mindcafe";
+        const EMAILJS_TEMPLATE_ID = "template_cn5omdq";
+        const EMAILJS_USER_ID = "FvIYW8I_4zhH1S-U1";
+        const ADMIN_EMAIL = "ddhmindcafe@gmail.com";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // State Variables
+        let currentUser = null; // { nickname, password, email }
+        let allWorries = [];
+        let isAdminLoggedIn = false;
+
+        // Anonymous Auth for Firestore Security Rules
+        signInAnonymously(auth).then(() => {
+            console.log("Firebase 익명 연결 성공");
+        }).catch((error) => {
+            console.warn("Firebase 인증 실패:", error);
+            showAlert("Firebase 연결 권한 실패: Firebase Console의 Authentication에서 '익명 로그인'을 활성화해주세요.", "error");
+        });
+
+        // Initialize EmailJS
+        if (typeof emailjs !== "undefined") {
+            try {
+                emailjs.init(EMAILJS_USER_ID);
+            } catch(e) {
+                console.error("EmailJS Init Error:", e);
+            }
+        }
+
+        // Global Alert Box
+        window.showAlert = function(msg, type = "info") {
+            const alertEl = document.getElementById('statusAlert');
+            const bgEl = document.getElementById('statusAlertBg');
+            const msgEl = document.getElementById('statusAlertMessage');
+            const iconEl = document.getElementById('statusAlertIcon');
+
+            msgEl.innerText = msg;
+            alertEl.classList.remove('hidden');
+
+            if (type === "error") {
+                bgEl.className = "p-4 rounded-xl text-xs sm:text-sm flex items-start justify-between border shadow-sm bg-red-50 text-red-700 border-red-200";
+                iconEl.className = "fa-solid fa-circle-exclamation text-base mt-0.5 text-red-500 mr-2";
+            } else if (type === "success") {
+                bgEl.className = "p-4 rounded-xl text-xs sm:text-sm flex items-start justify-between border shadow-sm bg-teal-50 text-teal-800 border-teal-200";
+                iconEl.className = "fa-solid fa-circle-check text-base mt-0.5 text-teal-600 mr-2";
+            } else {
+                bgEl.className = "p-4 rounded-xl text-xs sm:text-sm flex items-start justify-between border shadow-sm bg-slate-100 text-slate-800 border-slate-200";
+                iconEl.className = "fa-solid fa-circle-info text-base mt-0.5 text-slate-500 mr-2";
+            }
+        };
+
+        window.hideAlert = function() {
+            document.getElementById('statusAlert').classList.add('hidden');
+        };
+
+        // User Login Handler
+        window.handleUserSubmit = function(e) {
+            e.preventDefault();
+            const nickname = document.getElementById('inputNickname').value.trim();
+            const password = document.getElementById('inputPassword').value.trim();
+            const email = document.getElementById('inputEmail').value.trim();
+
+            if (!nickname || !password || !email) return;
+
+            currentUser = { nickname, password, email };
+            
+            document.getElementById('userInfoTag').innerText = `${nickname} 님`;
+            document.getElementById('userInfoTag').classList.remove('hidden');
+            document.getElementById('logoutBtn').classList.remove('hidden');
+
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+
+            renderUserWorries();
+        };
+
+        window.handleLogout = function() {
+            currentUser = null;
+            isAdminLoggedIn = false;
+            document.getElementById('userForm').reset();
+            document.getElementById('userInfoTag').classList.add('hidden');
+            document.getElementById('logoutBtn').classList.add('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('step1').classList.remove('hidden');
+            hideAlert();
+        };
+
+        window.goHome = function() {
+            if (isAdminLoggedIn) {
+                exitAdminView();
+            } else if (currentUser) {
+                document.getElementById('step1').classList.add('hidden');
+                document.getElementById('step2').classList.remove('hidden');
+            } else {
+                document.getElementById('step2').classList.add('hidden');
+                document.getElementById('adminPage').classList.add('hidden');
+                document.getElementById('step1').classList.remove('hidden');
+            }
+        };
+
+        // Worry Submission Handler
+        window.handleWorrySubmit = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const textarea = document.getElementById('worryContent');
+            const content = textarea.value.trim();
+            if (!content) return;
+
+            const submitBtn = document.getElementById('submitWorryBtn');
+            const statusText = document.getElementById('submitStatusText');
+            
+            submitBtn.disabled = true;
+            statusText.innerText = "저장 중...";
+
+            const worryData = {
+                nickname: currentUser.nickname,
+                password: currentUser.password,
+                email: currentUser.email,
+                content: content,
+                replies: [],
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                await addDoc(collection(db, "worries"), worryData);
+
+                textarea.value = '';
+                submitBtn.disabled = false;
+                statusText.innerText = "✔ 고민이 제출되었습니다!";
+                setTimeout(() => { statusText.innerText = ""; }, 3000);
+
+                showAlert("고민이 성공적으로 등록되었습니다.", "success");
+
+                // Notification to Admin
+                sendEmailNotification({
+                    to_email: ADMIN_EMAIL,
+                    email: ADMIN_EMAIL,
+                    nickname: currentUser.nickname,
+                    content: content,
+                    message: `[새로운 고민 등록]\n작성자: ${currentUser.nickname}\n내용:\n${content}`,
+                    subject: "[마음카페] 새로운 고민이 등록되었습니다."
+                });
+
+            } catch (err) {
+                console.error("고민 저장 오류:", err);
+                submitBtn.disabled = false;
+                statusText.innerText = "";
+                showAlert("DB 저장 실패: Firestore Rules(규칙) 탭에서 'allow read, write: if true;'로 설정을 완료해 주세요.", "error");
+            }
+        };
+
+        // Admin Auth
+        window.openAdminModal = function() {
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('adminAuthError').classList.add('hidden');
+            document.getElementById('adminModal').classList.remove('hidden');
+            document.getElementById('adminModal').classList.add('flex');
+        };
+
+        window.closeAdminModal = function() {
+            document.getElementById('adminModal').classList.add('hidden');
+            document.getElementById('adminModal').classList.remove('flex');
+        };
+
+        window.handleAdminLogin = function(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('adminPasswordInput').value;
+            if (pwd === "10101010ddh") {
+                isAdminLoggedIn = true;
+                closeAdminModal();
+                showAdminPage();
+            } else {
+                document.getElementById('adminAuthError').classList.remove('hidden');
+            }
+        };
+
+        function showAdminPage() {
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('adminPage').classList.remove('hidden');
+            renderAdminWorries();
+        }
+
+        window.exitAdminView = function() {
+            isAdminLoggedIn = false;
+            document.getElementById('adminPage').classList.add('hidden');
+            if (currentUser) {
+                document.getElementById('step2').classList.remove('hidden');
+            } else {
+                document.getElementById('step1').classList.remove('hidden');
+            }
+        };
+
+        // Delete Whole Worry Card
+        window.handleDeleteWorry = async function(worryId) {
+            if (!confirm("정말로 이 고민을 삭제하시겠습니까? 삭제된 고민과 답글은 복구할 수 없습니다.")) return;
+
+            try {
+                await deleteDoc(doc(db, "worries", worryId));
+                showAlert("고민이 성공적으로 삭제되었습니다.", "success");
+            } catch (err) {
+                console.error("고민 삭제 오류:", err);
+                showAlert("삭제 중 오류가 발생했습니다.", "error");
+            }
+        };
+
+        // Delete Single Reply (Reply Index based)
+        window.handleDeleteReply = async function(worryId, replyIndex) {
+            if (!confirm("해당 답글을 삭제하시겠습니까?")) return;
+
+            const worryObj = allWorries.find(w => w.id === worryId);
+            if (!worryObj || !worryObj.replies) return;
+
+            const updatedReplies = worryObj.replies.filter((_, idx) => idx !== replyIndex);
+
+            try {
+                const docRef = doc(db, "worries", worryId);
+                await updateDoc(docRef, {
+                    replies: updatedReplies
+                });
+                showAlert("답글이 삭제되었습니다.", "success");
+            } catch (err) {
+                console.error("답글 삭제 오류:", err);
+                showAlert("답글 삭제 중 오류가 발생했습니다.", "error");
+            }
+        };
+
+        // Add Admin Reply
+        window.handleAddReply = async function(worryId) {
+            const inputEl = document.getElementById(`replyInput-${worryId}`);
+            if (!inputEl) return;
+            const replyText = inputEl.value.trim();
+            if (!replyText) return;
+
+            const worryObj = allWorries.find(w => w.id === worryId);
+            if (!worryObj) return;
+
+            const newReply = {
+                sender: "admin",
+                text: replyText,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const docRef = doc(db, "worries", worryId);
+                await updateDoc(docRef, {
+                    replies: arrayUnion(newReply)
+                });
+
+                inputEl.value = '';
+                showAlert("답글이 성공적으로 등록되었습니다.", "success");
+
+                if (worryObj.email) {
+                    sendEmailNotification({
+                        to_email: worryObj.email,
+                        email: worryObj.email,
+                        nickname: worryObj.nickname,
+                        content: replyText,
+                        message: `안녕하세요 ${worryObj.nickname}님,\n\n작성해주신 고민에 관리자의 답글이 작성되었습니다.\n\n[답글 내용]\n${replyText}\n\n사이트에 접속하셔서 확인해 보세요.`,
+                        subject: "[마음카페] 작성하신 고민에 답글이 작성되었습니다."
+                    });
+                }
+
+            } catch (err) {
+                console.error("답글 등록 오류:", err);
+                showAlert("답글 등록 중 오류가 발생했습니다.", "error");
+            }
+        };
+
+        // Add User (Author) Reply & Send Email Alert to Admin
+        window.handleUserReply = async function(worryId) {
+            const inputEl = document.getElementById(`userReplyInput-${worryId}`);
+            if (!inputEl) return;
+            const replyText = inputEl.value.trim();
+            if (!replyText) return;
+
+            const worryObj = allWorries.find(w => w.id === worryId);
+            if (!worryObj) return;
+
+            const newReply = {
+                sender: "user",
+                nickname: currentUser ? currentUser.nickname : worryObj.nickname,
+                text: replyText,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const docRef = doc(db, "worries", worryId);
+                await updateDoc(docRef, {
+                    replies: arrayUnion(newReply)
+                });
+
+                inputEl.value = '';
+                showAlert("답글이 등록되었습니다.", "success");
+
+                // Trigger Email Alert to Admin
+                sendEmailNotification({
+                    to_email: ADMIN_EMAIL,
+                    email: ADMIN_EMAIL,
+                    nickname: worryObj.nickname,
+                    content: replyText,
+                    message: `[작성자 답글 등록]\n작성자: ${worryObj.nickname}\n답글 내용:\n${replyText}`,
+                    subject: `[마음카페] '${worryObj.nickname}' 님이 추가 답글을 남겼습니다.`
+                });
+
+            } catch (err) {
+                console.error("작성자 답글 등록 오류:", err);
+                showAlert("답글 등록 중 오류가 발생했습니다.", "error");
+            }
+        };
+
+        // EmailJS Execution Helper
+        function sendEmailNotification(params) {
+            if (typeof emailjs === "undefined") return;
+
+            const templateParams = {
+                to_email: params.to_email,
+                email: params.email,
+                user_email: params.email,
+                nickname: params.nickname,
+                content: params.content,
+                message: params.message,
+                subject: params.subject,
+                from_name: "마음카페"
+            };
+
+            emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_USER_ID)
+                .then(res => console.log("이메일 발송 완료:", res.status))
+                .catch(err => console.warn("이메일 발송 오류:", err));
+        }
+
+        // Realtime Listener
+        function subscribeWorries() {
+            try {
+                const q = collection(db, "worries");
+                onSnapshot(q, (snapshot) => {
+                    allWorries = snapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+
+                    allWorries.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+                    if (currentUser) renderUserWorries();
+                    if (isAdminLoggedIn) renderAdminWorries();
+                }, (error) => {
+                    console.error("Firestore 수신 오류:", error);
+                    showAlert("데이터 연동 중 오류가 발생했습니다. 파이어베이스 콘솔 규칙(Rules)을 확인하세요.", "error");
+                });
+            } catch(e) {
+                console.error("Firestore Exception:", e);
+            }
+        }
+
+        // Render User Worries (With Author Delete & Reply functionality)
+        function renderUserWorries() {
+            const container = document.getElementById('userWorryList');
+            if (!currentUser) return;
+
+            const myWorries = allWorries.filter(w => 
+                w.nickname === currentUser.nickname && w.password === currentUser.password
+            );
+
+            if (myWorries.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">작성한 고민 내역이 없습니다.</p>`;
+                return;
+            }
+
+            container.innerHTML = myWorries.map(w => {
+                const replies = w.replies || [];
+                const formattedDate = new Date(w.createdAt).toLocaleString('ko-KR', {
+                    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                return `
+                    <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/50 space-y-4 shadow-sm relative">
+                        <div class="flex justify-between items-center text-xs text-slate-400">
+                            <span><i class="fa-regular fa-calendar mr-1"></i>${formattedDate}</span>
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-teal-100 text-teal-800 font-medium px-2.5 py-0.5 rounded-full text-[11px]">
+                                    댓글 ${replies.length}개
+                                </span>
+                                <!-- User Delete Worry Button -->
+                                <button onclick="handleDeleteWorry('${w.id}')" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded text-[11px] font-medium transition">
+                                    <i class="fa-solid fa-trash-can mr-1"></i>삭제
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-slate-800 text-sm whitespace-pre-line leading-relaxed font-normal">${escapeHTML(w.content)}</p>
+                        
+                        <!-- Replies List -->
+                        ${replies.length > 0 ? `
+                            <div class="mt-4 pt-3 border-t border-slate-200/80 space-y-3">
+                                <h4 class="text-xs font-bold text-teal-700 flex items-center">
+                                    <i class="fa-solid fa-comments mr-1.5"></i> 대화 목록
+                                </h4>
+                                <div class="space-y-2">
+                                    ${replies.map((r, rIdx) => {
+                                        const isAdmin = r.sender === 'admin';
+                                        return `
+                                            <div class="p-3 rounded-lg text-xs shadow-sm border ${isAdmin ? 'bg-white border-slate-100 text-slate-800 border-l-4 border-l-teal-500' : 'bg-teal-50/70 border-teal-100 text-teal-900 border-l-4 border-l-slate-600'}">
+                                                <div class="flex justify-between items-center mb-1">
+                                                    <span class="font-bold ${isAdmin ? 'text-teal-700' : 'text-slate-700'}">
+                                                        ${isAdmin ? '☕ 관리자 답변' : `💬 ${escapeHTML(r.nickname || currentUser.nickname)} (나)`}
+                                                    </span>
+                                                    <div class="flex items-center space-x-2">
+                                                        <span class="text-[10px] text-slate-400">${new Date(r.createdAt).toLocaleString('ko-KR')}</span>
+                                                        <!-- User can delete only their own replies -->
+                                                        ${!isAdmin ? `
+                                                            <button onclick="handleDeleteReply('${w.id}', ${rIdx})" class="text-red-400 hover:text-red-600 text-[11px] ml-1">
+                                                                <i class="fa-solid fa-xmark"></i>
+                                                            </button>
+                                                        ` : ''}
+                                                    </div>
+                                                </div>
+                                                <p class="whitespace-pre-line leading-relaxed">${escapeHTML(r.text)}</p>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="mt-2 text-[12px] text-slate-400 italic">
+                                <i class="fa-regular fa-clock mr-1"></i> 관리자 답변을 기다리는 중입니다.
+                            </div>
+                        `}
+
+                        <!-- User Reply Input Box -->
+                        <div class="pt-2 border-t border-slate-200/60 space-y-2">
+                            <textarea id="userReplyInput-${w.id}" rows="2" placeholder="추가로 적고 싶은 말을 입력하세요... (등록 시 관리자 이메일로 알림이 갑니다)" class="w-full p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-xs resize-y custom-scrollbar"></textarea>
+                            <div class="flex justify-end">
+                                <button onclick="handleUserReply('${w.id}')" class="bg-teal-600 hover:bg-teal-700 text-white font-medium px-4 py-1.5 rounded-lg text-xs transition flex items-center shadow-sm">
+                                    <i class="fa-solid fa-reply mr-1.5"></i> 답글 달기
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Admin Worries (With Full Delete Rights)
+        function renderAdminWorries() {
+            const container = document.getElementById('adminWorryList');
+            if (allWorries.length === 0) {
+                container.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-slate-200">등록된 고민이 없습니다.</div>`;
+                return;
+            }
+
+            container.innerHTML = allWorries.map(w => {
+                const replies = w.replies || [];
+                const formattedDate = new Date(w.createdAt).toLocaleString('ko-KR', {
+                    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                return `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+                        <!-- Privacy Guarantee: NO Email displayed -->
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-xs">
+                                    ${escapeHTML(w.nickname.substring(0, 1))}
+                                </span>
+                                <div>
+                                    <span class="font-bold text-slate-900 text-sm">${escapeHTML(w.nickname)}</span>
+                                    <span class="text-xs text-slate-400 block">${formattedDate}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${replies.length > 0 ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                                    ${replies.length > 0 ? `답변/댓글 (${replies.length})` : '미답변'}
+                                </span>
+                                <!-- Admin Delete Entire Worry -->
+                                <button onclick="handleDeleteWorry('${w.id}')" class="bg-red-500 hover:bg-red-600 text-white px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center shadow-sm">
+                                    <i class="fa-solid fa-trash-can mr-1"></i> 고민 전체 삭제
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Worry Content -->
+                        <div class="bg-slate-50 p-4 rounded-xl text-sm text-slate-800 leading-relaxed whitespace-pre-line border border-slate-100">
+                            ${escapeHTML(w.content)}
+                        </div>
+
+                        <!-- Replies -->
+                        ${replies.length > 0 ? `
+                            <div class="space-y-2 pt-2">
+                                <span class="text-xs font-bold text-slate-600">대화 및 답글 내역:</span>
+                                ${replies.map((r, rIdx) => {
+                                    const isAdmin = r.sender === 'admin';
+                                    return `
+                                        <div class="p-3 rounded-xl border text-xs ${isAdmin ? 'bg-teal-50/50 border-teal-100 text-slate-800' : 'bg-amber-50/60 border-amber-100 text-slate-800'}">
+                                            <div class="font-semibold ${isAdmin ? 'text-teal-800' : 'text-amber-800'} mb-0.5 flex justify-between items-center">
+                                                <span>${isAdmin ? `관리자 답변 #${rIdx + 1}` : `[작성자] ${escapeHTML(r.nickname || w.nickname)}`}</span>
+                                                <div class="flex items-center space-x-2">
+                                                    <span class="text-[10px] text-slate-400 font-normal">${new Date(r.createdAt).toLocaleString('ko-KR')}</span>
+                                                    <!-- Admin can delete any individual reply -->
+                                                    <button onclick="handleDeleteReply('${w.id}', ${rIdx})" class="text-red-500 hover:text-red-700 text-[11px] font-normal">
+                                                        <i class="fa-solid fa-trash-can mr-0.5"></i>삭제
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <p class="whitespace-pre-line">${escapeHTML(r.text)}</p>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        ` : ''}
+
+                        <!-- Admin Reply Input -->
+                        <div class="pt-2 space-y-2">
+                            <textarea id="replyInput-${w.id}" rows="3" placeholder="관리자 답글을 작성하세요... (등록 시 작성자 이메일로 알림 자동 발송)" class="w-full p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-800 text-xs resize-y custom-scrollbar"></textarea>
+                            <div class="flex justify-end">
+                                <button onclick="handleAddReply('${w.id}')" class="bg-slate-800 hover:bg-slate-900 text-white font-medium px-4 py-2 rounded-lg text-xs transition flex items-center shadow-sm">
+                                    <i class="fa-solid fa-reply mr-1.5"></i> 관리자 답글 등록
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Security Utility
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        // Initialize Realtime Data Listener
+        subscribeWorries();
+    </script>
+</body>
+</html>
